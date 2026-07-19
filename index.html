@@ -1,0 +1,1257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Interactive model of a lead follow-up automation pipeline: speed-to-lead SMS, multi-channel escalation, reply detection that cancels the sequence, nurture and close.">
+<title>Lead Follow-Up Automation — Interactive Pipeline Demo</title>
+<style>
+:root {
+  --bg: #f4f6f8;
+  --panel: #ffffff;
+  --panel-2: #fafbfc;
+  --line: #e0e5ea;
+  --line-soft: #edf0f3;
+  --text: #101720;
+  --muted: #59677a;
+  --faint: #8a97a6;
+  --accent: #2050c8;
+  --accent-soft: #e8eefb;
+  --ok: #0d7048;
+  --ok-soft: #e4f3ec;
+  --warn: #98590a;
+  --warn-soft: #fbf0df;
+  --dead: #5b6879;
+  --dead-soft: #eceff3;
+  --radius: 8px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0c1015;
+    --panel: #141b23;
+    --panel-2: #19212a;
+    --line: #262f3a;
+    --line-soft: #1e2732;
+    --text: #e4ebf2;
+    --muted: #97a5b4;
+    --faint: #6c7a89;
+    --accent: #78a3ff;
+    --accent-soft: #16233c;
+    --ok: #4fca8c;
+    --ok-soft: #102a1f;
+    --warn: #e0a44e;
+    --warn-soft: #2a2013;
+    --dead: #8a97a6;
+    --dead-soft: #1d242e;
+    color-scheme: dark;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  -webkit-text-size-adjust: 100%;
+  overflow-x: hidden;
+}
+
+body {
+  margin: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, p, ul, ol { margin: 0; }
+ul { padding: 0; list-style: none; }
+button { font-family: inherit; color: inherit; }
+
+button:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.wrap {
+  width: 100%;
+  max-width: 1220px;
+  margin: 0 auto;
+  padding: 30px 18px 64px;
+}
+
+.masthead { margin-bottom: 22px; }
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 999px;
+  padding: 4px 11px;
+  margin-bottom: 14px;
+}
+
+.eyebrow .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+
+h1 {
+  font-size: clamp(1.6rem, 4.4vw, 2.3rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-weight: 640;
+}
+
+.lede {
+  margin-top: 10px;
+  max-width: 68ch;
+  color: var(--muted);
+  font-size: clamp(0.94rem, 2.2vw, 1.02rem);
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.console {
+  padding: 14px 15px;
+  margin-bottom: 14px;
+}
+
+.console-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn-primary {
+  appearance: none;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 560;
+  padding: 9px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.06s ease;
+}
+
+.btn-primary:hover { filter: brightness(1.08); }
+.btn-primary:active { transform: translateY(1px); }
+
+@media (prefers-color-scheme: dark) {
+  .btn-primary { color: #0c1015; }
+}
+
+.btn-ghost {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  font-size: 0.83rem;
+  padding: 8px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.btn-ghost:hover { border-color: var(--accent); color: var(--text); }
+
+.seg {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--panel-2);
+}
+
+.seg button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 8px 11px;
+  cursor: pointer;
+  color: var(--muted);
+  border-left: 1px solid var(--line);
+}
+
+.seg button:first-child { border-left: 0; }
+.seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+
+.spacer { flex: 1 1 auto; }
+
+.counters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.counter {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 5px 9px;
+  background: var(--panel-2);
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+
+.counter b { font-size: 13px; color: var(--text); font-weight: 620; }
+.counter.is-ok b { color: var(--ok); }
+.counter.is-warn b { color: var(--warn); }
+.counter.is-dead b { color: var(--dead); }
+
+.hint {
+  margin-top: 11px;
+  padding-top: 11px;
+  border-top: 1px solid var(--line-soft);
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.hint .mono { font-family: var(--font-mono); }
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 15px;
+  border-bottom: 1px solid var(--line);
+}
+
+.section-head h2 {
+  font-size: 0.9rem;
+  font-weight: 620;
+  letter-spacing: -0.01em;
+}
+
+.section-head .note {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.board-shell { margin-bottom: 14px; }
+
+.board {
+  display: flex;
+  gap: 9px;
+  padding: 13px;
+  overflow-x: auto;
+  align-items: stretch;
+}
+
+.stage {
+  flex: 1 0 216px;
+  min-width: 216px;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel-2);
+  border: 1px solid var(--line-soft);
+  border-radius: 7px;
+  min-height: 210px;
+  max-height: 440px;
+}
+
+.stage-head {
+  padding: 9px 10px 8px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.stage-head .name {
+  display: block;
+  font-size: 12px;
+  font-weight: 620;
+  letter-spacing: -0.005em;
+}
+
+.stage-head .sub {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--faint);
+  margin-top: 1px;
+}
+
+.stage-body {
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.lead {
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--dead);
+  border-radius: 6px;
+  background: var(--panel);
+  padding: 8px 9px;
+  cursor: pointer;
+  animation: cardIn 0.32s ease both;
+}
+
+.lead:hover { border-color: var(--accent); }
+.lead.is-picked { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.lead.t-run { border-left-color: var(--accent); }
+.lead.t-ok { border-left-color: var(--ok); }
+.lead.t-warn { border-left-color: var(--warn); }
+.lead.t-dead { border-left-color: var(--dead); }
+
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(-7px); }
+  to { opacity: 1; transform: none; }
+}
+
+.lead-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.lead-id {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.pill {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 3px;
+  white-space: nowrap;
+  background: var(--dead-soft);
+  color: var(--dead);
+}
+
+.pill.t-run { background: var(--accent-soft); color: var(--accent); }
+.pill.t-ok { background: var(--ok-soft); color: var(--ok); }
+.pill.t-warn { background: var(--warn-soft); color: var(--warn); }
+
+.lead-meta {
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.trace {
+  margin-top: 7px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.trace li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--faint);
+  line-height: 1.5;
+}
+
+.trace .mark {
+  width: 10px;
+  text-align: center;
+  flex: 0 0 auto;
+  font-size: 9px;
+}
+
+.trace .when { flex: 0 0 46px; }
+.trace .what { flex: 1 1 auto; min-width: 0; }
+
+.trace li.s-done { color: var(--text); }
+.trace li.s-done .mark { color: var(--ok); }
+.trace li.s-pending .mark { color: var(--line); }
+.trace li.s-cut { color: var(--faint); text-decoration: line-through; }
+.trace li.s-cut .mark { color: var(--warn); text-decoration: none; }
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: 14px;
+  margin-bottom: 14px;
+  align-items: start;
+}
+
+.log-body {
+  padding: 10px;
+  max-height: 560px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.ev {
+  border: 1px solid var(--line-soft);
+  border-left: 3px solid var(--dead);
+  border-radius: 5px;
+  background: var(--panel-2);
+  padding: 8px 10px;
+  animation: cardIn 0.3s ease both;
+}
+
+.ev.t-run { border-left-color: var(--accent); }
+.ev.t-ok { border-left-color: var(--ok); }
+.ev.t-warn { border-left-color: var(--warn); }
+.ev.t-dead { border-left-color: var(--dead); }
+
+.ev-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 5px;
+}
+
+.ev-top .clock {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 620;
+  color: var(--text);
+  min-width: 54px;
+}
+
+.ev-top .who {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.ev-top .kind {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.ev-line {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 8px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  padding: 1px 0;
+}
+
+.ev-line .k {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--faint);
+  padding-top: 3px;
+}
+
+.ev-line .v { color: var(--muted); overflow-wrap: anywhere; }
+.ev-line.res .v { color: var(--text); font-weight: 500; }
+.ev.t-ok .ev-line.res .v { color: var(--ok); }
+.ev.t-warn .ev-line.res .v { color: var(--warn); }
+.ev.t-dead .ev-line.res .v { color: var(--dead); }
+
+.empty {
+  padding: 26px 14px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--faint);
+}
+
+.filterbar {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 15px;
+  border-bottom: 1px solid var(--line);
+  background: var(--accent-soft);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--accent);
+}
+
+.filterbar.on { display: flex; }
+
+.filterbar button {
+  appearance: none;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 10px;
+  border-radius: 4px;
+  padding: 2px 7px;
+  cursor: pointer;
+}
+
+.pains { padding: 4px 15px 15px; }
+
+.pain {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.pain:last-child { border-bottom: 0; padding-bottom: 2px; }
+
+.pain h3 {
+  font-size: 13px;
+  font-weight: 620;
+  letter-spacing: -0.005em;
+  margin-bottom: 3px;
+}
+
+.pain p {
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.rules {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(255px, 1fr));
+  gap: 0;
+  padding: 0;
+}
+
+.rule {
+  padding: 13px 15px;
+  border-right: 1px solid var(--line-soft);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.rule .cond {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 5px;
+}
+
+.rule h3 {
+  font-size: 12.5px;
+  font-weight: 620;
+  margin-bottom: 3px;
+}
+
+.rule p {
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.scope {
+  margin-top: 14px;
+  padding: 14px 15px;
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.scope b { color: var(--text); font-weight: 600; }
+
+@media (max-width: 900px) {
+  .grid-2 { grid-template-columns: 1fr; }
+  .log-body { max-height: 420px; }
+}
+
+@media (max-width: 620px) {
+  .wrap { padding: 22px 13px 48px; }
+  body { font-size: 14.5px; }
+  .stage { flex: 1 0 198px; min-width: 198px; max-height: 330px; }
+  .console-row { gap: 8px; }
+  .btn-primary { flex: 1 1 100%; }
+  .ev-line { grid-template-columns: 50px minmax(0, 1fr); }
+  .rule { border-right: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="masthead">
+    <span class="eyebrow"><span class="dot"></span>Interactive demo &middot; synthetic leads</span>
+    <h1>Lead Follow-Up Automation</h1>
+    <p class="lede">A working model of the follow-up sequence that sits behind a GoHighLevel, Make or n8n build. Push a lead in and watch it move: first touch inside the speed-to-lead window, escalation across channels, and the branch that matters most &mdash; the moment a human replies, everything still queued gets cancelled.</p>
+  </header>
+
+  <section class="panel console">
+    <div class="console-row">
+      <button class="btn-primary" id="spawn" type="button">Simulate an inbound lead</button>
+      <div class="seg" id="speed" role="group" aria-label="Playback speed">
+        <button type="button" data-rate="0" aria-pressed="false">Pause</button>
+        <button type="button" data-rate="1" aria-pressed="true">1&times;</button>
+        <button type="button" data-rate="2" aria-pressed="false">2&times;</button>
+        <button type="button" data-rate="4" aria-pressed="false">4&times;</button>
+      </div>
+      <button class="btn-ghost" id="reset" type="button">Clear board</button>
+      <span class="spacer"></span>
+      <div class="counters" id="counters"></div>
+    </div>
+    <p class="hint">Playback is compressed &mdash; the <span class="mono">T+</span> labels are the real schedule. Press the button several times to run leads in parallel, and select any card to filter the event log to that lead.</p>
+  </section>
+
+  <section class="panel board-shell">
+    <div class="section-head">
+      <h2>Pipeline</h2>
+      <span class="note">stage &middot; owner &middot; next scheduled step</span>
+    </div>
+    <div class="board" id="board"></div>
+  </section>
+
+  <div class="grid-2">
+    <section class="panel">
+      <div class="section-head">
+        <h2>Event log</h2>
+        <span class="note">trigger &rarr; action &rarr; result</span>
+      </div>
+      <div class="filterbar" id="filterbar">
+        <span id="filterlabel"></span>
+        <button type="button" id="clearfilter">show all</button>
+      </div>
+      <div class="log-body" id="log"></div>
+    </section>
+
+    <section class="panel">
+      <div class="section-head">
+        <h2>What this is built to fix</h2>
+      </div>
+      <div class="pains">
+        <div class="pain">
+          <h3>Speed to lead is a staffing problem, not a discipline problem</h3>
+          <p>Nobody is at a desk at 21:40 on a Sunday, and nobody can run three first-touches at once when a campaign lands. The sequence can, and it does it from the number tied to the source so the reply comes back to the right place.</p>
+        </div>
+        <div class="pain">
+          <h3>The expensive failure is messaging someone who already answered</h3>
+          <p>Automation that keeps firing after a lead replies reads as spam and burns the lead. Every branch has to be able to kill the rest of the sequence the moment a human engages &mdash; that is what the struck-through steps on a replied card are showing.</p>
+        </div>
+        <div class="pain">
+          <h3>Lead status lives in three tools and none of them agree</h3>
+          <p>The form, the phone system and the CRM each hold part of the truth. One record has to own the stage, and every touch on every channel has to write back to it, or reporting is guesswork.</p>
+        </div>
+        <div class="pain">
+          <h3>Consent and contact windows are part of the build</h3>
+          <p>Sending at 23:12, or sending anything after a STOP, is how numbers get filtered and accounts get suspended. Holding a message until the window opens and suppressing a contact on opt-out are steps in the flow, not a policy note.</p>
+        </div>
+        <div class="pain">
+          <h3>When it breaks, you need to know which step broke</h3>
+          <p>An unlogged sequence fails silently &mdash; the number gets flagged, delivery drops, and the first signal is a slow month. Per-step logging is the whole reason the event log next to this exists.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel">
+    <div class="section-head">
+      <h2>Branch rules the sequence runs on</h2>
+      <span class="note">the decisions, not the configuration</span>
+    </div>
+    <div class="rules">
+      <div class="rule">
+        <div class="cond">Reply on any channel</div>
+        <h3>Stop everything, hand to a human</h3>
+        <p>Cancel every pending step, tag the contact, move the pipeline stage, notify the owner and start a response timer on the rep.</p>
+      </div>
+      <div class="rule">
+        <div class="cond">No reply</div>
+        <h3>Change channel, never repeat one</h3>
+        <p>SMS, then voice, then email. Repeating the same channel is what gets a sender filtered; alternating is what gets an answer.</p>
+      </div>
+      <div class="rule">
+        <div class="cond">Outside the contact window</div>
+        <h3>Hold, then release on open</h3>
+        <p>Overnight leads queue instead of sending. The first touch fires the moment the window opens, and the reply timer starts from there.</p>
+      </div>
+      <div class="rule">
+        <div class="cond">STOP, bounce or bad number</div>
+        <h3>Suppress the channel or the contact</h3>
+        <p>Opt-out sets do-not-contact across every channel and pulls the record from all active sequences. A dead number falls back to voice and email and gets flagged for verification.</p>
+      </div>
+      <div class="rule">
+        <div class="cond">Silent at 24 hours</div>
+        <h3>Drop cadence, change the ask</h3>
+        <p>Move to long-cycle nurture, space touches to every third day, and swap booking asks for proof and objection handling.</p>
+      </div>
+      <div class="rule">
+        <div class="cond">Silent at 3 days</div>
+        <h3>Close it and recycle it</h3>
+        <p>Stop outbound, release the owner, move the record into the 90-day re-engagement audience and keep it intact for attribution.</p>
+      </div>
+    </div>
+    <p class="scope"><b>Scope of this page.</b> It demonstrates the decision logic, not the build. The actual work is the configuration underneath it &mdash; workflow structure, field mapping and write-backs, number pools and sender reputation, consent handling, pipeline stages, and the error paths that keep a sequence from failing quietly. That gets set up against your CRM, your channels and your offer, which is why it is not something a demo page can hand over.</p>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var STAGES = [
+    { key: "intake", name: "Intake", sub: "inbound to CRM" },
+    { key: "speed", name: "Speed to Lead", sub: "0 - 5 min" },
+    { key: "follow", name: "Follow-Up", sub: "2 min - 30 min" },
+    { key: "nurture", name: "Nurture", sub: "24 h - 3 d" },
+    { key: "outcome", name: "Handoff & Outcome", sub: "a human takes over" }
+  ];
+
+  function step(o) {
+    return {
+      ms: o.ms,
+      at: o.at,
+      short: o.short,
+      kind: o.kind,
+      stage: o.stage,
+      trigger: o.trigger,
+      action: o.action,
+      result: o.result,
+      tone: o.tone || "run",
+      pill: o.pill || null,
+      bucket: o.bucket || null,
+      cuttable: o.cuttable !== false,
+      stops: o.stops === true
+    };
+  }
+
+  function intake(trigger) {
+    return step({
+      ms: 0, at: "T+0s", short: "Intake", kind: "Intake", stage: "intake", tone: "run",
+      trigger: trigger,
+      action: "Create or merge the contact, dedupe on phone and email, stamp source and campaign, assign an owner by round-robin, enroll in the speed-to-lead sequence",
+      result: "Contact created · Owner assigned · Stage set to New",
+      pill: "New", bucket: "running", cuttable: false
+    });
+  }
+
+  function sms(over) {
+    var s = step({
+      ms: 1300, at: "T+41s", short: "SMS", kind: "First touch", stage: "speed", tone: "run",
+      trigger: "New contact with messaging consent on file, inside the contact window",
+      action: "Send the first-touch SMS from the local number tied to that source, log attempt 1, arm the two-minute reply timer",
+      result: "Delivered",
+      pill: "Awaiting reply", bucket: "running"
+    });
+    return over ? Object.assign(s, over) : s;
+  }
+
+  function call(over) {
+    var s = step({
+      ms: 2900, at: "T+2m", short: "Call", kind: "Escalation", stage: "follow", tone: "warn",
+      trigger: "No inbound reply two minutes after the SMS",
+      action: "Place an outbound call to the assigned owner and bridge to the lead on answer, falling through to the ring group if the owner misses it",
+      result: "No answer · voicemail drop logged, attempt 2 recorded",
+      pill: "Attempt 2", bucket: "running"
+    });
+    return over ? Object.assign(s, over) : s;
+  }
+
+  function email(over) {
+    var s = step({
+      ms: 4500, at: "T+30m", short: "Email", kind: "Channel switch", stage: "follow", tone: "run",
+      trigger: "No reply on SMS or voice after thirty minutes",
+      action: "Switch channel and send the follow-up email with the booking link, record attempt 3, suppress further SMS for the rest of the day",
+      result: "Delivered",
+      pill: "Attempt 3", bucket: "running"
+    });
+    return over ? Object.assign(s, over) : s;
+  }
+
+  function nurture(over) {
+    var s = step({
+      ms: 6300, at: "T+24h", short: "Nurture", kind: "Cadence change", stage: "nurture", tone: "warn",
+      trigger: "No engagement on any channel after twenty-four hours",
+      action: "Move to long-cycle nurture, drop the cadence to every third day, swap booking asks for proof and objection handling",
+      result: "In nurture · next touch in 3 days",
+      pill: "In nurture", bucket: "nurture"
+    });
+    return over ? Object.assign(s, over) : s;
+  }
+
+  function close(over) {
+    var s = step({
+      ms: 8100, at: "T+3d", short: "Close", kind: "Terminal", stage: "outcome", tone: "dead",
+      trigger: "Seven touches across three channels, still no engagement",
+      action: "Stop outbound, release the owner, move the record into the 90-day re-engagement audience and keep it intact for attribution",
+      result: "Closed · no response",
+      pill: "Closed", bucket: "closed"
+    });
+    return over ? Object.assign(s, over) : s;
+  }
+
+  function reply(ms, at, channel) {
+    return step({
+      ms: ms, at: at, short: "Reply", kind: "Reply detected", stage: "outcome", tone: "ok",
+      trigger: "Inbound " + channel + " from the contact",
+      action: "Cancel every pending step in the sequence, tag the contact as replied, move the pipeline stage to Engaged, notify the owner and start the response timer on the rep",
+      result: "Sequence stopped · owner notified",
+      pill: "Engaged", bucket: "engaged", cuttable: false, stops: true
+    });
+  }
+
+  function qualify(ms, at) {
+    return step({
+      ms: ms, at: at, short: "Booked", kind: "Terminal", stage: "outcome", tone: "ok",
+      trigger: "Owner responded inside the SLA and the lead booked",
+      action: "Move the record to Qualified, write the appointment to the owner's calendar, start the pre-appointment reminder sequence and stop all prospecting automation",
+      result: "Qualified · handed to a human",
+      pill: "Qualified", bucket: "qualified", cuttable: false
+    });
+  }
+
+  var SCENARIOS = [
+    {
+      source: "Website form", inquiry: "Consultation request",
+      steps: [
+        intake("Website form submitted"),
+        sms(), reply(2300, "T+1m", "SMS"), call(), qualify(3700, "T+12m"),
+        email(), nurture(), close()
+      ]
+    },
+    {
+      source: "Google Local Services", inquiry: "Missed call",
+      steps: [
+        intake("Missed inbound call on the tracked number"),
+        sms({
+          action: "Send the missed-call text-back from the tracked number, log attempt 1, arm the two-minute reply timer",
+          result: "Delivered"
+        }),
+        call({
+          tone: "ok", stops: true, cuttable: false,
+          result: "Connected · owner bridged to the lead",
+          pill: "Engaged", bucket: "engaged"
+        }),
+        qualify(4700, "T+45m"),
+        email(), nurture(), close()
+      ]
+    },
+    {
+      source: "Facebook lead ad", inquiry: "Quote request",
+      steps: [
+        intake("Facebook lead ad instant form submitted"),
+        sms(), call(),
+        email({ result: "Delivered · opened, booking link not clicked" }),
+        reply(5500, "T+52m", "email reply"),
+        qualify(5900, "T+2h"),
+        nurture(), close()
+      ]
+    },
+    {
+      source: "Landing page", inquiry: "Pricing inquiry",
+      steps: [ intake("Landing page form submitted"), sms(), call(), email(), nurture(), close() ]
+    },
+    {
+      source: "Website form", inquiry: "Consultation request · 23:12 local",
+      steps: [
+        intake("Website form submitted at 23:12 local time"),
+        step({
+          ms: 1300, at: "T+0m", short: "Hold", kind: "Contact window", stage: "speed", tone: "warn",
+          trigger: "Contact created outside the 08:00 - 20:00 messaging window",
+          action: "Hold the first touch in the send queue, do not start the reply timer, keep the owner assignment",
+          result: "Held · scheduled for 08:00",
+          pill: "Queued to 08:00", bucket: "running", cuttable: false
+        }),
+        sms({
+          ms: 3000, at: "T+8h48m",
+          trigger: "Contact window opened at 08:00 local time",
+          action: "Release the queued SMS from the local number tied to that source, log attempt 1, arm the two-minute reply timer",
+          result: "Delivered"
+        }),
+        reply(4300, "T+8h49m", "SMS"),
+        call({ ms: 4600, at: "T+8h50m" }),
+        email({ ms: 5700, at: "T+9h18m" }),
+        qualify(6100, "T+9h20m")
+      ]
+    },
+    {
+      source: "Facebook lead ad", inquiry: "Demo request",
+      steps: [
+        intake("Facebook lead ad instant form submitted"),
+        sms(),
+        step({
+          ms: 2400, at: "T+1m", short: "STOP", kind: "Opt-out", stage: "outcome", tone: "dead",
+          trigger: "Inbound SMS from the contact reading STOP",
+          action: "Suppress SMS, email and voice on this record, set the do-not-contact flag, remove the contact from every active sequence and log the consent change with a timestamp",
+          result: "Do not contact · all outbound stopped",
+          pill: "Do not contact", bucket: "closed", cuttable: false, stops: true
+        }),
+        call(), email(), nurture(), close()
+      ]
+    },
+    {
+      source: "Website form", inquiry: "Quote request",
+      steps: [
+        intake("Website form submitted"),
+        sms({
+          tone: "warn",
+          action: "Send the first-touch SMS from the local number, detect the carrier rejection, flag the number for verification and fall back to voice and email",
+          result: "Undeliverable · carrier rejected the number as a landline",
+          pill: "Bad number"
+        }),
+        call({ result: "No answer · voicemail drop logged, attempt 2 recorded" }),
+        email({ result: "Delivered" }),
+        nurture()
+      ]
+    }
+  ];
+
+  var board = document.getElementById("board");
+  var logEl = document.getElementById("log");
+  var countersEl = document.getElementById("counters");
+  var filterbar = document.getElementById("filterbar");
+  var filterlabel = document.getElementById("filterlabel");
+
+  var stageBodies = {};
+  var leads = [];
+  var cards = {};
+  var events = [];
+  var seq = 1041;
+  var scnIdx = 0;
+  var clock = 0;
+  var rate = 1;
+  var filter = null;
+  var evKey = 0;
+  var shownKey = 0;
+  var MAX_LEADS = 8;
+  var MAX_EVENTS = 70;
+  var manualScrollAt = 0;
+  var focusLead = null;
+  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  STAGES.forEach(function (s) {
+    var col = document.createElement("div");
+    col.className = "stage";
+    var head = document.createElement("div");
+    head.className = "stage-head";
+    head.innerHTML = '<span class="name">' + s.name + '</span><span class="sub">' + s.sub + "</span>";
+    var body = document.createElement("div");
+    body.className = "stage-body";
+    col.appendChild(head);
+    col.appendChild(body);
+    board.appendChild(col);
+    stageBodies[s.key] = body;
+  });
+
+  function spawn() {
+    var scn = SCENARIOS[scnIdx % SCENARIOS.length];
+    scnIdx += 1;
+    seq += 1;
+    var steps = scn.steps.map(function (s) {
+      return Object.assign({}, s, { state: "pending" });
+    }).sort(function (a, b) { return a.ms - b.ms; });
+
+    var lead = {
+      id: "LD-" + seq,
+      source: scn.source,
+      inquiry: scn.inquiry,
+      steps: steps,
+      start: clock,
+      stage: "intake",
+      pill: "Queued",
+      tone: "run",
+      bucket: "running",
+      stopped: false
+    };
+
+    while (leads.length >= MAX_LEADS) {
+      var idx = leads.findIndex(function (l) { return l.bucket !== "running"; });
+      if (idx === -1) idx = 0;
+      var gone = leads.splice(idx, 1)[0];
+      if (cards[gone.id]) {
+        cards[gone.id].remove();
+        delete cards[gone.id];
+      }
+      if (filter === gone.id) setFilter(null);
+    }
+
+    leads.push(lead);
+    focusLead = lead.id;
+    render();
+  }
+
+  function fire(lead, s) {
+    s.state = "done";
+    lead.stage = s.stage;
+    lead.tone = s.tone;
+    if (s.pill) lead.pill = s.pill;
+    if (s.bucket) lead.bucket = s.bucket;
+
+    evKey += 1;
+    events.unshift({
+      key: evKey,
+      leadId: lead.id,
+      at: s.at,
+      kind: s.kind,
+      tone: s.tone,
+      trigger: s.trigger,
+      action: s.action,
+      result: s.result
+    });
+    if (events.length > MAX_EVENTS) events.length = MAX_EVENTS;
+
+    if (s.stops) {
+      lead.stopped = true;
+      lead.steps.forEach(function (o) {
+        if (o.state === "pending" && o.cuttable) o.state = "cut";
+      });
+    }
+  }
+
+  function tick() {
+    var moved = false;
+    leads.forEach(function (lead) {
+      var t = clock - lead.start;
+      lead.steps.forEach(function (s) {
+        if (s.state !== "pending" || t < s.ms) return;
+        if (lead.stopped && s.cuttable) { s.state = "cut"; moved = true; return; }
+        fire(lead, s);
+        moved = true;
+      });
+    });
+    if (moved) render();
+  }
+
+  function traceHtml(lead) {
+    return lead.steps.map(function (s) {
+      var cls = s.state === "done" ? "s-done" : s.state === "cut" ? "s-cut" : "s-pending";
+      var mark = s.state === "done" ? "✓" : s.state === "cut" ? "✗" : "○";
+      return '<li class="' + cls + '"><span class="mark">' + mark + '</span><span class="when">' + s.at + '</span><span class="what">' + s.short + "</span></li>";
+    }).join("");
+  }
+
+  function buildCard(lead) {
+    var el = document.createElement("article");
+    el.className = "lead";
+    el.tabIndex = 0;
+    el.setAttribute("role", "button");
+    el.addEventListener("click", function () { setFilter(filter === lead.id ? null : lead.id); });
+    el.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        setFilter(filter === lead.id ? null : lead.id);
+      }
+    });
+    return el;
+  }
+
+  function revealStage(key) {
+    if (board.scrollWidth <= board.clientWidth + 2) return;
+    if (Date.now() - manualScrollAt < 6000) return;
+    var col = stageBodies[key].parentNode;
+    var c = col.getBoundingClientRect();
+    var b = board.getBoundingClientRect();
+    var delta = 0;
+    if (c.right > b.right - 4) delta = c.right - b.right + 14;
+    else if (c.left < b.left + 4) delta = c.left - b.left - 14;
+    if (!delta) return;
+    board.scrollBy({ left: delta, behavior: reduceMotion ? "auto" : "smooth" });
+  }
+
+  ["wheel", "touchstart", "pointerdown"].forEach(function (t) {
+    board.addEventListener(t, function () { manualScrollAt = Date.now(); }, { passive: true });
+  });
+
+  function render(rebuild) {
+    var first = {};
+    var revealKey = null;
+    Object.keys(cards).forEach(function (id) {
+      first[id] = cards[id].getBoundingClientRect();
+    });
+
+    leads.forEach(function (lead) {
+      var el = cards[lead.id];
+      if (!el) {
+        el = buildCard(lead);
+        cards[lead.id] = el;
+      }
+      el.className = "lead t-" + lead.tone + (filter === lead.id ? " is-picked" : "");
+      el.innerHTML =
+        '<div class="lead-top"><span class="lead-id">' + lead.id + '</span>' +
+        '<span class="pill t-' + lead.tone + '">' + lead.pill + "</span></div>" +
+        '<div class="lead-meta">' + lead.source + " · " + lead.inquiry + "</div>" +
+        '<ul class="trace">' + traceHtml(lead) + "</ul>";
+      var target = stageBodies[lead.stage];
+      if (el.parentNode !== target) {
+        target.insertBefore(el, target.firstChild);
+        if (lead.id === focusLead) revealKey = lead.stage;
+      }
+    });
+
+    if (!reduceMotion) {
+      Object.keys(cards).forEach(function (id) {
+        var f = first[id];
+        if (!f) return;
+        var el = cards[id];
+        var l = el.getBoundingClientRect();
+        var dx = f.left - l.left;
+        var dy = f.top - l.top;
+        if (!dx && !dy) return;
+        el.style.transition = "none";
+        el.style.transform = "translate(" + dx + "px," + dy + "px)";
+        requestAnimationFrame(function () {
+          el.style.transition = "transform 400ms cubic-bezier(.2,.72,.24,1)";
+          el.style.transform = "";
+        });
+      });
+    }
+
+    if (revealKey) revealStage(revealKey);
+
+    renderLog(rebuild === true);
+    renderCounters();
+  }
+
+  function evHtml(e) {
+    return '<article class="ev t-' + e.tone + '">' +
+      '<div class="ev-top"><span class="clock">' + e.at + '</span>' +
+      '<span class="who">' + e.leadId + '</span>' +
+      '<span class="kind">' + e.kind + "</span></div>" +
+      '<div class="ev-line"><span class="k">trigger</span><span class="v">' + e.trigger + "</span></div>" +
+      '<div class="ev-line"><span class="k">action</span><span class="v">' + e.action + "</span></div>" +
+      '<div class="ev-line res"><span class="k">result</span><span class="v">' + e.result + "</span></div>" +
+      "</article>";
+  }
+
+  function visibleEvents() {
+    return filter ? events.filter(function (e) { return e.leadId === filter; }) : events;
+  }
+
+  function showEmpty() {
+    logEl.innerHTML = '<div class="empty">' + (filter ? "No events for this lead yet." : "No events yet. Simulate a lead to start the sequence.") + "</div>";
+  }
+
+  function renderLog(rebuild) {
+    if (rebuild) {
+      var rows = visibleEvents();
+      shownKey = events.length ? events[0].key : 0;
+      if (!rows.length) { showEmpty(); return; }
+      logEl.innerHTML = rows.map(evHtml).join("");
+      return;
+    }
+
+    var fresh = events.filter(function (e) { return e.key > shownKey; });
+    if (!fresh.length) return;
+    shownKey = events[0].key;
+
+    var add = fresh.filter(function (e) { return !filter || e.leadId === filter; });
+    if (!add.length) return;
+
+    var stale = logEl.querySelector(".empty");
+    if (stale) stale.remove();
+
+    add.slice().reverse().forEach(function (e) {
+      logEl.insertAdjacentHTML("afterbegin", evHtml(e));
+    });
+
+    while (logEl.children.length > MAX_EVENTS) {
+      logEl.removeChild(logEl.lastElementChild);
+    }
+  }
+
+  function renderCounters() {
+    var tally = { running: 0, engaged: 0, qualified: 0, nurture: 0, closed: 0 };
+    leads.forEach(function (l) { tally[l.bucket] += 1; });
+    var defs = [
+      ["In sequence", tally.running, ""],
+      ["Engaged", tally.engaged, "is-ok"],
+      ["Qualified", tally.qualified, "is-ok"],
+      ["Nurture", tally.nurture, "is-warn"],
+      ["Closed", tally.closed, "is-dead"]
+    ];
+    countersEl.innerHTML = defs.map(function (d) {
+      return '<span class="counter ' + d[2] + '">' + d[0] + " <b>" + d[1] + "</b></span>";
+    }).join("");
+  }
+
+  function setFilter(id) {
+    filter = id;
+    if (id) {
+      filterbar.classList.add("on");
+      filterlabel.textContent = "filtered to " + id;
+    } else {
+      filterbar.classList.remove("on");
+    }
+    render(true);
+  }
+
+  document.getElementById("spawn").addEventListener("click", function () {
+    if (rate === 0) setRate(1);
+    spawn();
+  });
+
+  document.getElementById("reset").addEventListener("click", function () {
+    leads = [];
+    events = [];
+    Object.keys(cards).forEach(function (id) { cards[id].remove(); });
+    cards = {};
+    setFilter(null);
+  });
+
+  document.getElementById("clearfilter").addEventListener("click", function () { setFilter(null); });
+
+  function setRate(r) {
+    rate = r;
+    Array.prototype.forEach.call(document.querySelectorAll("#speed button"), function (b) {
+      b.setAttribute("aria-pressed", String(Number(b.dataset.rate) === r));
+    });
+  }
+
+  document.getElementById("speed").addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (b) setRate(Number(b.dataset.rate));
+  });
+
+  setInterval(function () {
+    if (rate === 0) return;
+    clock += 100 * rate;
+    tick();
+  }, 100);
+
+  render(true);
+  setTimeout(spawn, 550);
+})();
+</script>
+</body>
+</html>
